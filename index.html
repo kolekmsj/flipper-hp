@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FlipperHP Controller</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #121212; color: #f5f5f5; margin: 0; padding: 16px; }
+    h1 { color: #ff8200; margin-top: 0; }
+    .card { background: #1e1e1e; border-radius: 10px; padding: 14px; margin-bottom: 14px; }
+    button { background: #ff8200; color: #000; border: none; padding: 10px 14px; border-radius: 8px; font-weight: bold; margin: 4px 4px 4px 0; cursor: pointer; }
+    button.secondary { background: #2c2c2c; color: #fff; }
+    input, textarea { width: 100%; box-sizing: border-box; background: #111; color: #0f0; border: 1px solid #333; border-radius: 6px; padding: 8px; margin-top: 6px; font-family: monospace; }
+    .log { background: #090909; color: #00ff66; font-family: monospace; padding: 10px; border-radius: 8px; min-height: 90px; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <h1>FlipperHP Controller</h1>
+
+  <div class="card">
+    <strong>Koneksi ESP32 / IR Mode</strong>
+    <input id="espUrl" value="http://192.168.4.1" placeholder="URL ESP32 (contoh: http://192.168.4.1)" />
+    <button onclick="testConnection()">Cek Koneksi ESP32</button>
+  </div>
+
+  <div class="card">
+    <strong>IR Remote & Flipper (.ir) Sender</strong><br/>
+    <button onclick="sendCommand('TV_POWER')">TV Power</button>
+    <button class="secondary" onclick="sendCommand('VOL_UP')">Vol +</button>
+    <button class="secondary" onclick="sendCommand('VOL_DOWN')">Vol -</button>
+    <button class="secondary" onclick="sendCommand('MUTE')">Mute</button>
+    <textarea id="irRaw" rows="3" placeholder="Tempel isi file Flipper .ir (protocol / address / command / data)">filetype: IR signals file
+version: 1
+name: Power
+type: parsed
+protocol: NEC
+address: 04 00
+command: 08 00</textarea>
+    <button onclick="sendIrPayload()">Kirim Payload .ir</button>
+  </div>
+
+  <div class="card">
+    <strong>Log Aktivitas</strong>
+    <div id="logBox" class="log">Siap digunakan...</div>
+  </div>
+
+  <script>
+    function logMsg(msg) {
+      const box = document.getElementById('logBox');
+      const now = new Date().toLocaleTimeString();
+      box.textContent += `
+[${now}] ${msg}`;
+      box.scrollTop = box.scrollHeight;
+    }
+
+    async function testConnection() {
+      const url = document.getElementById('espUrl').value.trim();
+      logMsg(`Menghubungi ${url} ...`);
+      try {
+        const res = await fetch(url, { mode: 'no-cors' });
+        logMsg(`Permintaan terkirim ke ${url}. Jika terhubung Wi-Fi ESP32, perangkat siap.`);
+      } catch (err) {
+        logMsg(`Gagal terhubung: ${err.message}`);
+      }
+    }
+
+    async function sendCommand(cmd) {
+      const url = document.getElementById('espUrl').value.trim();
+      logMsg(`Mengirim perintah IR: ${cmd}`);
+      try {
+        await fetch(`${url}/ir?cmd=${encodeURIComponent(cmd)}`, { mode: 'no-cors' });
+        logMsg(`Perintah ${cmd} dikirim.`);
+      } catch (err) {
+        logMsg(`Error kirim ${cmd}: ${err.message}`);
+      }
+    }
+
+    async function sendIrPayload() {
+      const url = document.getElementById('espUrl').value.trim();
+      const payload = document.getElementById('irRaw').value;
+      logMsg(`Mengirim data .ir (${payload.length} karakter)...`);
+      try {
+        await fetch(`${url}/ir/raw`, {
+          method: 'POST',
+          mode: 'no-cors',
+          body: payload
+        });
+        logMsg(`Payload .ir terkirim ke target.`);
+      } catch (err) {
+        logMsg(`Error kirim .ir: ${err.message}`);
+      }
+    }
+  </script>
+</body>
+</html>
