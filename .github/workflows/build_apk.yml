@@ -23,10 +23,13 @@ jobs:
           java-version: '21'
           distribution: 'temurin'
 
-      - name: Install dependencies & sync Capacitor
+      - name: Install dependencies & setup Android platform
         run: |
-          npm init -y
-          npm install @capacitor/core @capacitor/cli @capacitor/android
+          set -e
+          if [ ! -f package.json ]; then
+            npm init -y
+          fi
+          npm install --no-audit --no-fund @capacitor/core@latest @capacitor/cli@latest @capacitor/android@latest
           if [ ! -f capacitor.config.json ] && [ ! -f capacitor.config.ts ]; then
             npx cap init "FlipperHP" "com.flipperhp.controller" --web-dir www
           fi
@@ -34,9 +37,11 @@ jobs:
             npx cap add android
           fi
           npx cap sync android
+          ls -la android
 
       - name: Build Debug APK
         run: |
+          set -e
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
