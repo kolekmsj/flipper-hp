@@ -26,18 +26,12 @@ jobs:
       - name: Install dependencies & setup Android platform
         run: |
           set -e
-          if [ ! -f package.json ]; then
-            npm init -y
-          fi
-          npm install --no-audit --no-fund @capacitor/core@latest @capacitor/cli@latest @capacitor/android@latest
-          if [ ! -f capacitor.config.json ] && [ ! -f capacitor.config.ts ]; then
-            npx cap init "FlipperHP" "com.flipperhp.controller" --web-dir www
-          fi
-          if [ ! -d android ]; then
-            npx cap add android
-          fi
+          rm -rf android capacitor.config.json capacitor.config.ts package.json package-lock.json
+          npm init -y
+          npm install --no-audit --no-fund @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          npx cap init "FlipperHP" "com.flipperhp.controller" --web-dir www
+          npx cap add android
           npx cap sync android
-          ls -la android
 
       - name: Build Debug APK
         run: |
@@ -51,3 +45,4 @@ jobs:
         with:
           name: FlipperHP-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
+          
